@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { httpClient } from '@/shared/lib/httpClient';
 import { extraerEnlacePowerBi, periodoSiguiente, validarEnlaceDescarga } from '@/modules/dashboards/lib/enlaces';
+import { IconoAlerta, IconoExito } from '@/shared/components/ui/Icons';
 
 interface EmpresaDto {
   id: number;
@@ -231,14 +232,14 @@ export default function AdminEmpresaPeriodosPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium">
-          ✅ {successMsg}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium flex items-center gap-2">
+          <IconoExito className="w-4 h-4 shrink-0" /> <span>{successMsg}</span>
         </div>
       )}
 
@@ -319,7 +320,9 @@ export default function AdminEmpresaPeriodosPage() {
                   <span className="block font-mono text-gray-500 truncate">{analisisPowerbi.url}</span>
                 </div>
               ) : (
-                <p className="mt-1.5 text-[11px] text-[#ED1C24]">⚠️ {analisisPowerbi.motivo}</p>
+                <p className="mt-1.5 text-[11px] text-[#ED1C24] flex items-center gap-1">
+                  <IconoAlerta className="w-3.5 h-3.5 shrink-0" /> <span>{analisisPowerbi.motivo}</span>
+                </p>
               )}
             </div>
 
@@ -399,7 +402,9 @@ export default function AdminEmpresaPeriodosPage() {
               className={areaTexto}
             />
             {analisisMega && !analisisMega.ok ? (
-              <p className="mt-1.5 text-[11px] text-[#ED1C24]">⚠️ {analisisMega.motivo}</p>
+              <p className="mt-1.5 text-[11px] text-[#ED1C24] flex items-center gap-1">
+                <IconoAlerta className="w-3.5 h-3.5 shrink-0" /> <span>{analisisMega.motivo}</span>
+              </p>
             ) : (
               <p className="mt-1.5 text-[11px] text-gray-500">Con este vínculo el cliente descarga el periodo desde MEGA.</p>
             )}

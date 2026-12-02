@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { IconoCerrar, IconoPantallaCompleta } from '@/shared/components/ui/Icons';
 
 // Los reportes de «Publicar en la web» de Power BI son 16:9 y traen abajo una barra con las páginas del reporte.
 const RELACION = 16 / 9;
@@ -109,7 +110,7 @@ export function VisorReporte({ src, titulo }: { src: string; titulo: string }) {
           onClick={entrarPantallaCompleta}
           className="ml-auto min-h-[44px] sm:min-h-[36px] px-3.5 inline-flex items-center gap-1.5 text-xs font-bold text-[#1B4589] border border-[#1B4589]/30 rounded-lg hover:bg-blue-50 active:bg-blue-100 transition-colors shrink-0"
         >
-          <span aria-hidden="true">⛶</span> Pantalla completa
+          <IconoPantallaCompleta className="w-3.5 h-3.5 shrink-0" /> Pantalla completa
         </button>
       </div>
 
@@ -130,9 +131,9 @@ export function VisorReporte({ src, titulo }: { src: string; titulo: string }) {
               type="button"
               onClick={() => setCompleta(false)}
               aria-label="Salir de pantalla completa"
-              className="absolute top-3 right-3 z-10 min-h-[44px] px-4 rounded-lg bg-white/90 text-[#1B4589] text-xs font-bold shadow-lg active:bg-white"
+              className="absolute top-3 right-3 z-10 min-h-[44px] px-4 inline-flex items-center gap-1.5 rounded-lg bg-white/90 text-[#1B4589] text-xs font-bold shadow-lg active:bg-white"
             >
-              ✕ Cerrar
+              <IconoCerrar className="w-3.5 h-3.5" /> Cerrar
             </button>
             <p className="hidden portrait:block absolute bottom-4 inset-x-0 text-center text-xs text-white/70 pointer-events-none">
               Gira el celular para ver el reporte más grande.

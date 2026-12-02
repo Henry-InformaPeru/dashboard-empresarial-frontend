@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { httpClient } from '@/shared/lib/httpClient';
 import { CampoClave } from '@/modules/usuarios/components/CampoClave';
 import { claveValida } from '@/modules/usuarios/lib/clave';
+import { IconoAlerta, IconoCerrar, IconoExito } from '@/shared/components/ui/Icons';
 
 interface UsuarioDto {
   id: number;
@@ -510,14 +511,14 @@ export default function AdminUsuariosPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium">
-          ✅ {successMsg}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium flex items-center gap-2">
+          <IconoExito className="w-4 h-4 shrink-0" /> <span>{successMsg}</span>
         </div>
       )}
 
@@ -530,15 +531,15 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={handleCerrarModal}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
@@ -651,9 +652,9 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={cerrarCambiarClave}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -663,8 +664,8 @@ export default function AdminUsuariosPage() {
             </p>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
@@ -696,9 +697,9 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={cerrarGestionMfa}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -724,8 +725,8 @@ export default function AdminUsuariosPage() {
             </div>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
@@ -780,9 +781,9 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={cerrarEliminar}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -796,8 +797,8 @@ export default function AdminUsuariosPage() {
             </p>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 

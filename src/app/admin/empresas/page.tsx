@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import axios from 'axios';
 import { empresaService, EmpresaDto } from '@/modules/empresas/services/empresaService';
 import { httpClient } from '@/shared/lib/httpClient';
+import { IconoAlerta, IconoCerrar, IconoEmpresas, IconoExito } from '@/shared/components/ui/Icons';
 
 export default function EmpresasAdminPage() {
   const [empresas, setEmpresas] = useState<EmpresaDto[]>([]);
@@ -147,14 +148,14 @@ export default function EmpresasAdminPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium">
-          ✅ {successMsg}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium flex items-center gap-2">
+          <IconoExito className="w-4 h-4 shrink-0" /> <span>{successMsg}</span>
         </div>
       )}
 
@@ -166,9 +167,10 @@ export default function EmpresasAdminPage() {
               <h3 className="font-bold text-sm text-[#1B4589]">Registrar Nueva Empresa</h3>
               <button
                 onClick={handleCerrarModal}
-                className="text-gray-400 hover:text-gray-600 font-bold text-sm"
+                aria-label="Cerrar"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -342,8 +344,8 @@ export default function EmpresasAdminPage() {
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center text-2xl mb-2 text-[#1B4589]">
-              🏢
+            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center mb-2 text-[#1B4589]">
+              <IconoEmpresas className="w-7 h-7" />
             </div>
             <p className="text-xs font-semibold text-[#231F20]">No se encontraron empresas registradas.</p>
           </div>

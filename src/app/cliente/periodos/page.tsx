@@ -7,6 +7,7 @@ import { periodoService, PeriodoResponseDto } from '@/modules/dashboards/service
 import { VisorReporte } from '@/modules/dashboards/components/VisorReporte';
 import { SelectorPeriodo, etiquetaPeriodo } from '@/modules/dashboards/components/SelectorPeriodo';
 import { BotonDescarga } from '@/modules/dashboards/components/BotonDescarga';
+import { IconoAlerta, IconoReportes } from '@/shared/components/ui/Icons';
 
 function PeriodosContent() {
   const searchParams = useSearchParams();
@@ -140,8 +141,8 @@ function PeriodosContent() {
       </div>
 
       {error && (
-        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
@@ -166,8 +167,8 @@ function PeriodosContent() {
           <VisorReporte src={urlReporte} titulo={`Reporte ${currentDashboardNombre ?? ''}`} />
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center text-2xl mb-2 text-[#1B4589]">
-              📊
+            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center mb-2 text-[#1B4589]">
+              <IconoReportes className="w-7 h-7" />
             </div>
             <p className="text-xs font-semibold text-[#231F20]">
               {dashboardActual ? 'Este reporte todavía no tiene un enlace de Power BI disponible.' : 'No hay reportes disponibles para tu empresa.'}

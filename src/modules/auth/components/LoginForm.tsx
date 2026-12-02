@@ -6,6 +6,7 @@ import Image from 'next/image';
 import axios from 'axios';
 import { authService } from '../services/authService';
 import { guardarUsuarioLocal } from '@/shared/lib/auth';
+import { IconoAlerta } from '@/shared/components/ui/Icons';
 
 export function LoginForm() {
   const router = useRouter();
@@ -123,7 +124,7 @@ export function LoginForm() {
 
           {error && (
             <div className="mb-4 p-3 text-sm text-[#ED1C24] bg-red-50 border border-red-200 rounded-lg flex items-center gap-2">
-              <span className="font-semibold">⚠️</span> {error}
+              <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
             </div>
           )}
 

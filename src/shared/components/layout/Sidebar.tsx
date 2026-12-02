@@ -4,6 +4,13 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
 import { useUsuarioLocal } from '@/shared/lib/auth';
+import {
+  IconoCerrar,
+  IconoEmpresas,
+  IconoPeriodos,
+  IconoReportes,
+  IconoUsuarios,
+} from '@/shared/components/ui/Icons';
 
 interface SidebarProps {
   abierto?: boolean; // celular y tablet: el menú es un cajón
@@ -45,7 +52,7 @@ export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarPr
             aria-label="Cerrar menú"
             className="absolute right-2 top-2 w-11 h-11 flex items-center justify-center rounded-lg text-blue-100 hover:bg-white/10 active:bg-white/15 lg:hidden"
           >
-            <span aria-hidden="true" className="text-lg">✕</span>
+            <IconoCerrar className="w-5 h-5" />
           </button>
           <Image
             src="/logo-informa-peru.png"
@@ -71,7 +78,7 @@ export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarPr
                   pathname.startsWith('/admin/empresas') ? enlaceActivo : enlaceInactivo
                 }`}
               >
-                <span aria-hidden="true">🏢</span> Gestión de Empresas
+                <IconoEmpresas className="w-4 h-4 shrink-0" /> Gestión de Empresas
               </Link>
               <Link
                 href="/admin/reportes"
@@ -80,7 +87,7 @@ export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarPr
                   pathname.startsWith('/admin/reportes') ? enlaceActivo : enlaceInactivo
                 }`}
               >
-                <span aria-hidden="true">📊</span> Reportes y Periodos
+                <IconoReportes className="w-4 h-4 shrink-0" /> Reportes y Periodos
               </Link>
               <Link
                 href="/admin/usuarios"
@@ -89,7 +96,7 @@ export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarPr
                   pathname.startsWith('/admin/usuarios') ? enlaceActivo : enlaceInactivo
                 }`}
               >
-                <span aria-hidden="true">👤</span> Gestión de Usuarios
+                <IconoUsuarios className="w-4 h-4 shrink-0" /> Gestión de Usuarios
               </Link>
             </>
           ) : (
@@ -100,7 +107,7 @@ export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarPr
                 pathname.startsWith('/cliente/periodos') ? enlaceActivo : enlaceInactivo
               }`}
             >
-              <span aria-hidden="true">📋</span> Reportes y Periodos
+              <IconoPeriodos className="w-4 h-4 shrink-0" /> Reportes y Periodos
             </Link>
           )}
         </nav>

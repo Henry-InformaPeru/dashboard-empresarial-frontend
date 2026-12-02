@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { generarClave, requisitosClave } from '../lib/clave';
+import { IconoCheck, IconoCopiar, IconoLlave } from '@/shared/components/ui/Icons';
 
 interface CampoClaveProps {
   valor: string;
@@ -78,17 +79,25 @@ export function CampoClave({ valor, onCambiar, etiqueta = 'Contraseña', id = 'c
         <button
           type="button"
           onClick={generar}
-          className="min-h-[44px] sm:min-h-[34px] px-3 text-xs font-bold text-[#1B4589] border border-[#1B4589]/30 rounded-lg hover:bg-blue-50 active:bg-blue-100 transition-colors"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 text-xs font-bold text-[#1B4589] border border-[#1B4589]/30 rounded-lg hover:bg-blue-50 active:bg-blue-100 transition-colors"
         >
-          🔑 Generar clave segura
+          <IconoLlave className="w-3.5 h-3.5 shrink-0" /> Generar clave segura
         </button>
         <button
           type="button"
           onClick={copiar}
           disabled={!valor}
-          className="min-h-[44px] sm:min-h-[34px] px-3 text-xs font-bold text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 active:bg-gray-100 transition-colors disabled:opacity-40"
+          className="inline-flex items-center justify-center gap-1.5 min-h-[44px] sm:min-h-[34px] px-3 text-xs font-bold text-gray-600 border border-gray-300 rounded-lg hover:bg-gray-50 active:bg-gray-100 transition-colors disabled:opacity-40"
         >
-          {copiada ? '✓ Copiada' : '📋 Copiar'}
+          {copiada ? (
+            <>
+              <IconoCheck className="w-3.5 h-3.5 shrink-0 text-emerald-600" /> Copiada
+            </>
+          ) : (
+            <>
+              <IconoCopiar className="w-3.5 h-3.5 shrink-0" /> Copiar
+            </>
+          )}
         </button>
       </div>
 
