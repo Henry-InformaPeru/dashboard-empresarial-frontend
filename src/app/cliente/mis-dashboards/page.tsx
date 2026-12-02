@@ -2,32 +2,25 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import { dashboardService, DashboardResponseDto } from '@/modules/dashboards/services/dashboardService';
+import { useUsuarioLocal } from '@/shared/lib/auth';
 
 export default function MisDashboardsPage() {
   const router = useRouter();
   const [dashboards, setDashboards] = useState<DashboardResponseDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [usuario, setUsuario] = useState<{ nombreCompleto?: string; empresaId?: number } | null>(null);
+  const usuario = useUsuarioLocal();
 
   useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        setUsuario(JSON.parse(userStr));
-      } catch (e) {
-        console.error('Error parsing user', e);
-      }
-    }
-
     const fetchDashboards = async () => {
       try {
         const data = await dashboardService.getMisDashboards();
         setDashboards(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error al cargar dashboards:', err);
-        if (err.response?.status === 403) {
+        if (axios.isAxiosError(err) && err.response?.status === 403) {
           setError('No tienes permisos o no cuentas con una empresa asignada.');
         } else {
           setError('Ocurrió un error al cargar los dashboards de tu empresa.');
@@ -37,7 +30,7 @@ export default function MisDashboardsPage() {
       }
     };
 
-    fetchDashboards();
+    void fetchDashboards();
   }, []);
 
   const handleSelectDashboard = (dashboardId: number) => {

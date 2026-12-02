@@ -30,10 +30,10 @@ function PeriodosContent() {
       try {
         const data = await dashboardService.getMisDashboards();
         setDashboards(data);
-        if (data.length > 0 && !selectedDashboardId) {
-          setSelectedDashboardId(data[0].id);
+        if (data.length > 0) {
+          setSelectedDashboardId((prev) => prev ?? data[0].id);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error al cargar dashboards:', err);
         setError('No se pudieron cargar los dashboards de la empresa.');
       } finally {
@@ -41,7 +41,7 @@ function PeriodosContent() {
       }
     };
 
-    fetchDashboards();
+    void fetchDashboards();
   }, []);
 
   // 2. Cargar periodos al cambiar de dashboard
@@ -62,7 +62,7 @@ function PeriodosContent() {
         if (data.length > 0) {
           setSelectedPeriodoStr(data[0].periodo);
         }
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error al cargar periodos:', err);
         setError('No se pudieron cargar los periodos de este reporte o no tienes acceso.');
       } finally {
@@ -70,7 +70,7 @@ function PeriodosContent() {
       }
     };
 
-    fetchPeriodos();
+    void fetchPeriodos();
   }, [selectedDashboardId]);
 
   // El periodo elegido (la lista ya trae el enlace de Power BI y el de descarga de cada periodo).

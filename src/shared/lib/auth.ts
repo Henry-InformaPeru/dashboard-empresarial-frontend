@@ -1,4 +1,57 @@
+import { useSyncExternalStore } from 'react';
+
 // Utilidades para validación de sesión y token JWT
+
+export interface UsuarioLocal {
+  id?: number;
+  username?: string;
+  nombreCompleto?: string | null;
+  rolId?: number | null;
+  empresaId?: number | null;
+  mfaHabilitado?: boolean;
+  mfaObligatorio?: boolean;
+}
+
+const oyentesLocales = new Set<() => void>();
+
+const suscribirStorage = (aviso: () => void) => {
+  oyentesLocales.add(aviso);
+  window.addEventListener('storage', aviso);
+  return () => {
+    oyentesLocales.delete(aviso);
+    window.removeEventListener('storage', aviso);
+  };
+};
+
+let ultimaCadenaUser: string | null = null;
+let ultimoUsuarioCache: UsuarioLocal | null = null;
+
+function leerUsuarioLocal(): UsuarioLocal | null {
+  try {
+    const raw = localStorage.getItem('user');
+    if (raw === ultimaCadenaUser) return ultimoUsuarioCache;
+    ultimaCadenaUser = raw;
+    ultimoUsuarioCache = raw ? (JSON.parse(raw) as UsuarioLocal) : null;
+    return ultimoUsuarioCache;
+  } catch {
+    return null;
+  }
+}
+
+export function guardarUsuarioLocal(usuario: UsuarioLocal): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.removeItem('token');
+    localStorage.setItem('user', JSON.stringify(usuario));
+  } catch {
+    /* sin localStorage */
+  }
+  oyentesLocales.forEach((aviso) => aviso());
+}
+
+export function useUsuarioLocal(): UsuarioLocal | null {
+  return useSyncExternalStore(suscribirStorage, leerUsuarioLocal, () => null);
+}
 
 export function isTokenExpired(token: string): boolean {
   try {

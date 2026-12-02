@@ -1,23 +1,17 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { limpiarSesionYRedirigir } from '@/shared/lib/auth';
+import { authService } from '@/modules/auth/services/authService';
+import { limpiarSesionYRedirigir, useUsuarioLocal } from '@/shared/lib/auth';
 
 export function Header({ onMenu }: { onMenu?: () => void }) {
-  const [usuario, setUsuario] = useState<{ username?: string; nombreCompleto?: string } | null>(null);
+  const usuario = useUsuarioLocal();
 
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        setUsuario(JSON.parse(userStr));
-      } catch (e) {
-        console.error('Error parsing user', e);
-      }
+  const handleLogout = async () => {
+    try {
+      await authService.logout();
+    } catch {
+      /* aunque falle red, limpiamos sesión local */
     }
-  }, []);
-
-  const handleLogout = () => {
     limpiarSesionYRedirigir('/');
   };
 
@@ -44,17 +38,16 @@ export function Header({ onMenu }: { onMenu?: () => void }) {
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-        {/* Información del usuario */}
-        <div className="text-right min-w-0">
-          <p className="text-xs sm:text-sm font-bold text-[#1B4589] truncate max-w-[110px] sm:max-w-[240px]">
+        <div className="text-right max-w-[140px] sm:max-w-none">
+          <p className="text-xs sm:text-sm font-semibold text-[#1B4589] truncate">
             {usuario?.nombreCompleto || usuario?.username || 'Usuario'}
           </p>
           <p className="text-xs text-gray-500 hidden sm:block">Informa Perú</p>
         </div>
 
-        {/* Botón Salir */}
         <button
-          onClick={handleLogout}
+          type="button"
+          onClick={() => void handleLogout()}
           className="min-h-[44px] sm:min-h-[36px] px-3 text-xs font-semibold text-[#ED1C24] border border-[#ED1C24]/30 rounded-lg hover:bg-red-50 active:bg-red-100 transition-colors"
         >
           <span className="hidden sm:inline">Cerrar Sesión</span>

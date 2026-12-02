@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { empresaService, EmpresaDto } from '@/modules/empresas/services/empresaService';
 import { httpClient } from '@/shared/lib/httpClient';
 
@@ -31,14 +32,14 @@ export default function EmpresasAdminPage() {
     limpiarFormulario();
   };
 
-  const fetchEmpresas = async () => {
+  const fetchEmpresas = async (mostrarCarga = false) => {
+    if (mostrarCarga) setLoading(true);
     try {
-      setLoading(true);
       const data = await empresaService.listarEmpresas();
       // Ordenar de más reciente a más antiguo (DESC según ID)
       const empresasOrdenadas = (data || []).sort((a, b) => b.id - a.id);
       setEmpresas(empresasOrdenadas);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error al cargar empresas:', err);
       setError('No se pudo cargar la lista de empresas desde el servidor.');
     } finally {
@@ -47,7 +48,25 @@ export default function EmpresasAdminPage() {
   };
 
   useEffect(() => {
-    fetchEmpresas();
+    let activo = true;
+    const cargarInicial = async () => {
+      try {
+        const data = await empresaService.listarEmpresas();
+        if (!activo) return;
+        const empresasOrdenadas = (data || []).sort((a, b) => b.id - a.id);
+        setEmpresas(empresasOrdenadas);
+      } catch (err: unknown) {
+        if (!activo) return;
+        console.error('Error al cargar empresas:', err);
+        setError('No se pudo cargar la lista de empresas desde el servidor.');
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+    void cargarInicial();
+    return () => {
+      activo = false;
+    };
   }, []);
 
   // Crear Empresa
@@ -65,10 +84,13 @@ export default function EmpresasAdminPage() {
 
       setSuccessMsg('¡Empresa creada correctamente!');
       handleCerrarModal();
-      fetchEmpresas();
-    } catch (err: any) {
+      void fetchEmpresas(true);
+    } catch (err: unknown) {
       console.error('Error al crear empresa:', err);
-      setError(err.response?.data?.message || 'Error al registrar la empresa.');
+      const msg = axios.isAxiosError<{ message?: string | string[] }>(err)
+        ? err.response?.data?.message
+        : undefined;
+      setError(Array.isArray(msg) ? msg.join(', ') : msg || 'Error al registrar la empresa.');
     } finally {
       setSubmitting(false);
     }
@@ -85,11 +107,6 @@ export default function EmpresasAdminPage() {
   const totalPages = Math.ceil(empresasFiltradas.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
   const empresasPaginadas = empresasFiltradas.slice(startIndex, startIndex + pageSize);
-
-  // Resetear a la página 1 si cambia el término de búsqueda
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -110,7 +127,10 @@ export default function EmpresasAdminPage() {
             type="text"
             placeholder="Buscar por nombre o RUC..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full md:w-64 px-4 py-2.5 sm:py-2 border border-gray-300 rounded-lg text-base sm:text-xs text-[#231F20] focus:ring-2 focus:ring-[#1B4589] focus:outline-none bg-gray-50/50"
           />
 

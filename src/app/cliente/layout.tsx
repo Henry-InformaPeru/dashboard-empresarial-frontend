@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AppShell } from '@/shared/components/layout/AppShell';
-import { isTokenExpired, limpiarSesionYRedirigir } from '@/shared/lib/auth';
+import { authService } from '@/modules/auth/services/authService';
+import { guardarUsuarioLocal, limpiarSesionYRedirigir } from '@/shared/lib/auth';
 
 export default function ClienteLayout({
   children,
@@ -14,38 +15,30 @@ export default function ClienteLayout({
   const [authorized, setAuthorized] = useState(false);
 
   useEffect(() => {
-    const verificarSesion = () => {
-      const token = localStorage.getItem('token');
-      const userStr = localStorage.getItem('user');
+    let activo = true;
 
-      if (!token || isTokenExpired(token)) {
-        limpiarSesionYRedirigir('/');
-        return false;
-      }
-
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr);
-          // Si fuera admin intentando entrar a /cliente, lo redirigimos a su sección
-          if (user.rolId === 1) {
-            router.push('/admin/empresas');
-            return false;
-          }
-        } catch (e) {
-          console.error('Error al parsear usuario', e);
+    const verificarSesion = async () => {
+      try {
+        const perfil = await authService.me();
+        if (!activo) return;
+        guardarUsuarioLocal(perfil);
+        if (perfil.rolId === 1) {
+          router.push('/admin/empresas');
+          return;
         }
+        setAuthorized(true);
+      } catch {
+        if (!activo) return;
+        limpiarSesionYRedirigir('/');
       }
-
-      setAuthorized(true);
-      return true;
     };
 
-    verificarSesion();
+    void verificarSesion();
 
-    // Si el usuario regresa a la pestaña tras dejarla inactiva, verificar que no haya expirado
+    // Si el usuario regresa a la pestaña tras dejarla inactiva, revalidar la sesión HttpOnly contra la API
     const alReactivar = () => {
       if (document.visibilityState === 'visible') {
-        verificarSesion();
+        void verificarSesion();
       }
     };
 
@@ -53,6 +46,7 @@ export default function ClienteLayout({
     window.addEventListener('focus', alReactivar);
 
     return () => {
+      activo = false;
       document.removeEventListener('visibilitychange', alReactivar);
       window.removeEventListener('focus', alReactivar);
     };

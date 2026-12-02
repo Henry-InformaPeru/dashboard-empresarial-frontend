@@ -1,9 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { usePathname } from 'next/navigation';
+import { useUsuarioLocal } from '@/shared/lib/auth';
 
 interface SidebarProps {
   abierto?: boolean; // celular y tablet: el menú es un cajón
@@ -18,21 +18,8 @@ const enlaceInactivo = 'text-blue-100 hover:bg-white/10 active:bg-white/15';
 
 export function Sidebar({ abierto = false, oculto = false, onCerrar }: SidebarProps) {
   const pathname = usePathname();
-  const [rolId, setRolId] = useState<number | null>(null);
-
-  useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        const user = JSON.parse(userStr);
-        setRolId(user.rolId);
-      } catch (e) {
-        console.error('Error parsing user', e);
-      }
-    }
-  }, []);
-
-  const isAdmin = rolId === 1;
+  const usuario = useUsuarioLocal();
+  const isAdmin = usuario?.rolId === 1;
 
   return (
     <>

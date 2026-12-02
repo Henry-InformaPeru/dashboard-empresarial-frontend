@@ -16,7 +16,8 @@ export function VisorReporte({ src, titulo }: { src: string; titulo: string }) {
   const [completa, setCompleta] = useState(false);
   const [reservado, setReservado] = useState(0); // alto que deja libre el visor mientras está en pantalla completa
   const [caja, setCaja] = useState<{ ancho: number; alto: number } | null>(null);
-  const [cargando, setCargando] = useState(true);
+  const [cargadoSrc, setCargadoSrc] = useState<string | null>(null);
+  const cargando = cargadoSrc !== src;
 
   // Mide el espacio disponible y calcula el reporte más grande con su forma (16:9 + barra) que cabe en él
   const calcular = useCallback(() => {
@@ -49,11 +50,6 @@ export function VisorReporte({ src, titulo }: { src: string; titulo: string }) {
       window.removeEventListener('orientationchange', calcular);
     };
   }, [calcular]);
-
-  // Si cambia la URL del reporte (por ejemplo al elegir otro dashboard), mostramos el indicador de carga
-  useEffect(() => {
-    setCargando(true);
-  }, [src]);
 
   // Al abrir el reporte desde el inicio de la página, se baja hasta el visor para ver los indicadores enseguida
   useEffect(() => {
@@ -156,7 +152,7 @@ export function VisorReporte({ src, titulo }: { src: string; titulo: string }) {
             className="w-full h-full border-0"
             allow="fullscreen"
             allowFullScreen
-            onLoad={() => setCargando(false)}
+            onLoad={() => setCargadoSrc(src)}
           />
           {cargando && (
             <div className="absolute inset-0 bg-white flex items-center justify-center text-xs font-bold text-[#1B4589] animate-pulse">
