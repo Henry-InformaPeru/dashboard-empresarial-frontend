@@ -2,32 +2,26 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import axios from 'axios';
 import { dashboardService, DashboardResponseDto } from '@/modules/dashboards/services/dashboardService';
+import { useUsuarioLocal } from '@/shared/lib/auth';
+import { IconoAlerta, IconoTendencia } from '@/shared/components/ui/Icons';
 
 export default function MisDashboardsPage() {
   const router = useRouter();
   const [dashboards, setDashboards] = useState<DashboardResponseDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [usuario, setUsuario] = useState<{ nombreCompleto?: string; empresaId?: number } | null>(null);
+  const usuario = useUsuarioLocal();
 
   useEffect(() => {
-    const userStr = localStorage.getItem('user');
-    if (userStr) {
-      try {
-        setUsuario(JSON.parse(userStr));
-      } catch (e) {
-        console.error('Error parsing user', e);
-      }
-    }
-
     const fetchDashboards = async () => {
       try {
         const data = await dashboardService.getMisDashboards();
         setDashboards(data);
-      } catch (err: any) {
+      } catch (err: unknown) {
         console.error('Error al cargar dashboards:', err);
-        if (err.response?.status === 403) {
+        if (axios.isAxiosError(err) && err.response?.status === 403) {
           setError('No tienes permisos o no cuentas con una empresa asignada.');
         } else {
           setError('Ocurrió un error al cargar los dashboards de tu empresa.');
@@ -37,7 +31,7 @@ export default function MisDashboardsPage() {
       }
     };
 
-    fetchDashboards();
+    void fetchDashboards();
   }, []);
 
   const handleSelectDashboard = (dashboardId: number) => {
@@ -65,8 +59,8 @@ export default function MisDashboardsPage() {
 
       {/* Mensaje de Error */}
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-sm font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-sm font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
@@ -82,8 +76,8 @@ export default function MisDashboardsPage() {
               >
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-4">
-                    <div className="w-12 h-12 bg-[#E8ECF3] rounded-lg flex items-center justify-center text-2xl shrink-0 group-hover:bg-[#1B4589] group-hover:text-white transition-colors">
-                      📈
+                    <div className="w-12 h-12 bg-[#E8ECF3] text-[#1B4589] rounded-lg flex items-center justify-center shrink-0 group-hover:bg-[#1B4589] group-hover:text-white transition-colors">
+                      <IconoTendencia className="w-6 h-6" />
                     </div>
                   </div>
 

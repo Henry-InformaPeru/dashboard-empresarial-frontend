@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { httpClient } from '@/shared/lib/httpClient';
 import { CampoClave } from '@/modules/usuarios/components/CampoClave';
 import { claveValida } from '@/modules/usuarios/lib/clave';
+import { IconoAlerta, IconoCerrar, IconoExito } from '@/shared/components/ui/Icons';
 
 interface UsuarioDto {
   id: number;
@@ -14,6 +15,8 @@ interface UsuarioDto {
   nombreCompleto: string | null;
   estado: string;
   fechaCreacion: Date;
+  mfaHabilitado?: boolean;
+  mfaObligatorio?: boolean;
 }
 
 interface EmpresaDto {
@@ -67,12 +70,18 @@ export default function AdminUsuariosPage() {
   const [email, setEmail] = useState('');
   const [rolId, setRolId] = useState<number>(2); // Por defecto cliente
   const [empresaId, setEmpresaId] = useState<number | null>(null);
+  const [exigirMfa, setExigirMfa] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [errorModal, setErrorModal] = useState('');
 
   // Cambiar contraseña
   const [usuarioClave, setUsuarioClave] = useState<UsuarioDto | null>(null);
   const [nuevaClave, setNuevaClave] = useState('');
+
+  // Gestionar MFA
+  const [usuarioMfa, setUsuarioMfa] = useState<UsuarioDto | null>(null);
+  const [mfaObligatorioForm, setMfaObligatorioForm] = useState(false);
+  const [resetearMfaForm, setResetearMfaForm] = useState(false);
 
   // Eliminar
   const [usuarioEliminar, setUsuarioEliminar] = useState<UsuarioDto | null>(null);
@@ -86,6 +95,22 @@ export default function AdminUsuariosPage() {
     setEmail('');
     setRolId(2);
     setEmpresaId(null);
+    setExigirMfa(false);
+    setErrorModal('');
+  };
+
+  const abrirGestionMfa = (u: UsuarioDto) => {
+    setSuccessMsg('');
+    setError('');
+    setErrorModal('');
+    setMfaObligatorioForm(Boolean(u.mfaObligatorio));
+    setResetearMfaForm(false);
+    setUsuarioMfa(u);
+  };
+
+  const cerrarGestionMfa = () => {
+    setUsuarioMfa(null);
+    setResetearMfaForm(false);
     setErrorModal('');
   };
 
@@ -142,7 +167,29 @@ export default function AdminUsuariosPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    let activo = true;
+    const cargarInicial = async () => {
+      try {
+        const [resUsuarios, resEmpresas] = await Promise.all([
+          httpClient.get<{ usuarios: UsuarioDto[] }>('/usuarios'),
+          httpClient.get<EmpresaDto[]>('/empresas'),
+        ]);
+        if (!activo) return;
+        const usuariosOrdenados = (resUsuarios.data.usuarios || []).sort((a, b) => b.id - a.id);
+        setUsuarios(usuariosOrdenados);
+        setEmpresas(resEmpresas.data);
+      } catch (err: unknown) {
+        if (!activo) return;
+        console.error('Error al cargar datos:', err);
+        setError('No se pudo obtener la información de usuarios o empresas.');
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+    void cargarInicial();
+    return () => {
+      activo = false;
+    };
   }, []);
 
   // Filtrado de usuarios por término de búsqueda
@@ -174,6 +221,7 @@ export default function AdminUsuariosPage() {
         email: email || null,
         rolId: Number(rolId),
         empresaId: Number(rolId) === 2 ? Number(empresaId) : null,
+        exigirMfa,
       });
 
       setSuccessMsg(`¡Usuario «${username.trim().toLowerCase()}» creado correctamente!`);
@@ -182,6 +230,33 @@ export default function AdminUsuariosPage() {
     } catch (err: unknown) {
       console.error('Error al crear usuario:', err);
       setErrorModal(mensajeError(err, 'Error al registrar el usuario.'));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Actualizar configuración MFA de un usuario
+  const handleGuardarMfa = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!usuarioMfa) return;
+    setSubmitting(true);
+    setErrorModal('');
+
+    try {
+      await httpClient.patch(`/usuarios/${usuarioMfa.id}/mfa`, {
+        exigirMfa: mfaObligatorioForm,
+        resetearMfa: resetearMfaForm,
+      });
+      setSuccessMsg(
+        resetearMfaForm
+          ? `MFA de «${usuarioMfa.username}» restablecido correctamente.`
+          : `Configuración MFA de «${usuarioMfa.username}» actualizada correctamente.`
+      );
+      cerrarGestionMfa();
+      fetchData();
+    } catch (err: unknown) {
+      console.error('Error al actualizar MFA:', err);
+      setErrorModal(mensajeError(err, 'No se pudo actualizar la configuración MFA.'));
     } finally {
       setSubmitting(false);
     }
@@ -247,47 +322,155 @@ export default function AdminUsuariosPage() {
     return empresa ? empresa.nombre : `Empresa ID: ${idEmpresa}`;
   };
 
-  // Botones de acción de un usuario (en tabla y en tarjeta)
+  // Botones de acción de un usuario (grupo segmentado con íconos SVG en tabla y cuadrícula 2x2 en tarjeta móvil)
   const acciones = (u: UsuarioDto, enTarjeta: boolean) => {
     const isActive = u.estado?.toUpperCase() === 'ACTIVO';
     const esMiCuenta = miId !== null && u.id === miId;
-    const base = enTarjeta
-      ? 'w-full min-h-[44px] rounded-lg font-bold text-xs transition-all border'
-      : 'px-3 py-1.5 rounded-lg font-bold text-[11px] transition-all border';
+
+    if (enTarjeta) {
+      return (
+        <div className="space-y-2">
+          {esMiCuenta && (
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+              <span>Tu sesión</span>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              onClick={() => abrirCambiarClave(u)}
+              className="min-h-[38px] px-3 py-1.5 bg-white text-slate-700 hover:text-[#1B4589] hover:bg-blue-50/70 font-semibold text-xs rounded-lg border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+              </svg>
+              <span>Cambiar clave</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => abrirGestionMfa(u)}
+              className="min-h-[38px] px-3 py-1.5 bg-white text-slate-700 hover:text-indigo-700 hover:bg-indigo-50/70 font-semibold text-xs rounded-lg border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+            >
+              <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+              </svg>
+              <span>MFA</span>
+            </button>
+          </div>
+
+          {!esMiCuenta && (
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => handleCambiarEstado(u.id, u.estado)}
+                className={`min-h-[38px] px-3 py-1.5 bg-white font-semibold text-xs rounded-lg border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer ${
+                  isActive
+                    ? 'text-slate-700 hover:text-amber-700 hover:bg-amber-50/70'
+                    : 'text-slate-700 hover:text-emerald-700 hover:bg-emerald-50/70'
+                }`}
+              >
+                <span>{isActive ? 'Desactivar' : 'Activar'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => abrirEliminar(u)}
+                className="min-h-[38px] px-3 py-1.5 bg-white text-slate-700 hover:text-rose-700 hover:bg-rose-50/70 font-semibold text-xs rounded-lg border border-slate-200 transition-colors flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <svg className="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+                <span>Eliminar</span>
+              </button>
+            </div>
+          )}
+        </div>
+      );
+    }
 
     return (
-      <>
-        <button
-          onClick={() => abrirCambiarClave(u)}
-          className={`${base} bg-blue-50 text-[#1B4589] hover:bg-blue-100 border-blue-200`}
-        >
-          🔑 Cambiar clave
-        </button>
-        {esMiCuenta ? (
-          <span className={`${enTarjeta ? 'block text-center py-2' : 'px-2'} text-[11px] font-semibold text-gray-400`}>
-            Tu cuenta
+      <div className="inline-flex items-center justify-end gap-2">
+        {esMiCuenta && (
+          <span
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md text-[11px] font-medium text-slate-500 bg-slate-50 border border-slate-200/80"
+            title="Sesión activa con la que estás conectado"
+          >
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            <span>Tu sesión</span>
           </span>
-        ) : (
-          <>
-            <button
-              onClick={() => handleCambiarEstado(u.id, u.estado)}
-              className={`${base} ${
-                isActive
-                  ? 'bg-yellow-50 text-yellow-800 hover:bg-yellow-100 border-yellow-200'
-                  : 'bg-green-50 text-green-700 hover:bg-green-100 border-green-200'
-              }`}
-            >
-              {isActive ? 'Desactivar' : 'Activar'}
-            </button>
-            <button
-              onClick={() => abrirEliminar(u)}
-              className={`${base} bg-red-50 text-[#ED1C24] hover:bg-red-100 border-red-200`}
-            >
-              🗑 Eliminar
-            </button>
-          </>
         )}
-      </>
+
+        <div className="inline-flex items-center rounded-lg border border-slate-200 bg-white divide-x divide-slate-200 overflow-hidden shadow-xs">
+          <button
+            type="button"
+            onClick={() => abrirCambiarClave(u)}
+            className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-[#1B4589] hover:bg-blue-50/80 transition-colors cursor-pointer"
+            title="Cambiar contraseña"
+            aria-label={`Cambiar contraseña de ${u.username}`}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
+            </svg>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => abrirGestionMfa(u)}
+            className={`w-8 h-8 flex items-center justify-center transition-colors cursor-pointer ${
+              u.mfaHabilitado
+                ? 'text-emerald-600 hover:bg-emerald-50/80'
+                : u.mfaObligatorio
+                  ? 'text-amber-600 hover:bg-amber-50/80'
+                  : 'text-slate-500 hover:text-indigo-700 hover:bg-indigo-50/80'
+            }`}
+            title="Configurar verificación en dos pasos (MFA)"
+            aria-label={`Configurar MFA de ${u.username}`}
+          >
+            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+            </svg>
+          </button>
+
+          {!esMiCuenta && (
+            <>
+              <button
+                type="button"
+                onClick={() => handleCambiarEstado(u.id, u.estado)}
+                className={`w-8 h-8 flex items-center justify-center text-slate-500 transition-colors cursor-pointer ${
+                  isActive
+                    ? 'hover:text-amber-700 hover:bg-amber-50/80'
+                    : 'hover:text-emerald-700 hover:bg-emerald-50/80'
+                }`}
+                title={isActive ? 'Desactivar usuario' : 'Activar usuario'}
+                aria-label={`${isActive ? 'Desactivar' : 'Activar'} a ${u.username}`}
+              >
+                {isActive ? (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => abrirEliminar(u)}
+                className="w-8 h-8 flex items-center justify-center text-slate-500 hover:text-rose-600 hover:bg-rose-50/80 transition-colors cursor-pointer"
+                title="Eliminar usuario"
+                aria-label={`Eliminar a ${u.username}`}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.9}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     );
   };
 
@@ -328,14 +511,14 @@ export default function AdminUsuariosPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium">
-          ✅ {successMsg}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium flex items-center gap-2">
+          <IconoExito className="w-4 h-4 shrink-0" /> <span>{successMsg}</span>
         </div>
       )}
 
@@ -348,15 +531,15 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={handleCerrarModal}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
@@ -434,6 +617,19 @@ export default function AdminUsuariosPage() {
 
               <CampoClave id="clave-nuevo-usuario" valor={password} onCambiar={setPassword} />
 
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-blue-100 bg-blue-50/50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={exigirMfa}
+                  onChange={(e) => setExigirMfa(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1B4589] focus:ring-[#1B4589]"
+                />
+                <span className="text-xs text-gray-600 leading-snug">
+                  <strong className="block text-[#1B4589]">Exigir verificación en dos pasos (MFA)</strong>
+                  En su primer inicio de sesión el usuario escaneará un código QR con Google o Microsoft Authenticator.
+                </span>
+              </label>
+
               <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t">
                 <button type="button" onClick={handleCerrarModal} className={claseBotonSecundario}>
                   Cancelar
@@ -456,9 +652,9 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={cerrarCambiarClave}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -468,16 +664,15 @@ export default function AdminUsuariosPage() {
             </p>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
             <form onSubmit={handleCambiarClave} className="space-y-3">
               <CampoClave id="clave-cambiar" etiqueta="Nueva contraseña" valor={nuevaClave} onCambiar={setNuevaClave} />
               <p className="text-[11px] text-gray-500">
-                La clave anterior deja de servir al instante. Si la persona ya tiene una sesión abierta, esa sesión
-                puede seguir hasta 1 hora.
+                La clave anterior deja de servir al instante y cualquier sesión abierta de este usuario se cerrará automáticamente.
               </p>
 
               <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t">
@@ -486,6 +681,90 @@ export default function AdminUsuariosPage() {
                 </button>
                 <button type="submit" disabled={submitting || !claveValida(nuevaClave)} className={claseBotonPrimario}>
                   {submitting ? 'Guardando...' : 'Cambiar contraseña'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: gestionar MFA */}
+      {usuarioMfa && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-4 sm:p-6 space-y-4 border border-gray-100">
+            <div className="flex items-center justify-between border-b pb-3">
+              <h3 className="font-bold text-sm text-[#1B4589]">Verificación en dos pasos (MFA)</h3>
+              <button
+                onClick={cerrarGestionMfa}
+                aria-label="Cerrar"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
+              >
+                <IconoCerrar className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between gap-2 text-xs text-gray-600">
+              <span>
+                Usuario: <strong className="font-mono text-[#1B4589]">{usuarioMfa.username}</strong>
+              </span>
+              <span
+                className={`inline-flex px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  usuarioMfa.mfaHabilitado
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : usuarioMfa.mfaObligatorio
+                      ? 'bg-amber-100 text-amber-800'
+                      : 'bg-gray-100 text-gray-600'
+                }`}
+              >
+                {usuarioMfa.mfaHabilitado
+                  ? 'MFA Activo'
+                  : usuarioMfa.mfaObligatorio
+                    ? 'Pendiente QR'
+                    : 'Desactivado'}
+              </span>
+            </div>
+
+            {errorModal && (
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleGuardarMfa} className="space-y-3">
+              <label className="flex items-start gap-2.5 p-3 rounded-lg border border-blue-100 bg-blue-50/50 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={mfaObligatorioForm}
+                  onChange={(e) => setMfaObligatorioForm(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#1B4589] focus:ring-[#1B4589]"
+                />
+                <span className="text-xs text-gray-600 leading-snug">
+                  <strong className="block text-[#1B4589]">Exigir MFA obligatorio</strong>
+                  Si el usuario aún no ha escaneado su código QR, el sistema se lo mostrará automáticamente al iniciar sesión.
+                </span>
+              </label>
+
+              {usuarioMfa.mfaHabilitado && (
+                <label className="flex items-start gap-2.5 p-3 rounded-lg border border-red-200 bg-red-50/50 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={resetearMfaForm}
+                    onChange={(e) => setResetearMfaForm(e.target.checked)}
+                    className="mt-0.5 h-4 w-4 rounded border-gray-300 text-[#ED1C24] focus:ring-[#ED1C24]"
+                  />
+                  <span className="text-xs text-gray-600 leading-snug">
+                    <strong className="block text-[#ED1C24]">Restablecer MFA actual</strong>
+                    Borra el autenticador vinculado (útil si el usuario cambió o perdió su celular) y cierra sus sesiones activas.
+                  </span>
+                </label>
+              )}
+
+              <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t">
+                <button type="button" onClick={cerrarGestionMfa} className={claseBotonSecundario}>
+                  Cancelar
+                </button>
+                <button type="submit" disabled={submitting} className={claseBotonPrimario}>
+                  {submitting ? 'Guardando...' : 'Guardar MFA'}
                 </button>
               </div>
             </form>
@@ -502,9 +781,9 @@ export default function AdminUsuariosPage() {
               <button
                 onClick={cerrarEliminar}
                 aria-label="Cerrar"
-                className="w-9 h-9 flex items-center justify-center text-gray-400 hover:text-gray-600 font-bold text-sm"
+                className="w-9 h-9 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -518,8 +797,8 @@ export default function AdminUsuariosPage() {
             </p>
 
             {errorModal && (
-              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium">
-                ⚠️ {errorModal}
+              <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+                <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{errorModal}</span>
               </div>
             )}
 
@@ -560,6 +839,7 @@ export default function AdminUsuariosPage() {
                     <th className="py-3 px-6">Usuario / Nombre</th>
                     <th className="py-3 px-6">Rol</th>
                     <th className="py-3 px-6">Empresa Vinculada</th>
+                    <th className="py-3 px-6">MFA (2FA)</th>
                     <th className="py-3 px-6">Estado</th>
                     <th className="py-3 px-6 text-right">Acciones</th>
                   </tr>
@@ -587,14 +867,27 @@ export default function AdminUsuariosPage() {
                         <td className="py-4 px-6">
                           <span
                             className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                              u.mfaHabilitado
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : u.mfaObligatorio
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-gray-100 text-gray-500'
+                            }`}
+                          >
+                            {u.mfaHabilitado ? 'Activo' : u.mfaObligatorio ? 'Pendiente QR' : 'No exigido'}
+                          </span>
+                        </td>
+                        <td className="py-4 px-6">
+                          <span
+                            className={`inline-flex px-2.5 py-1 rounded-full text-[10px] font-bold ${
                               isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                             }`}
                           >
                             {u.estado}
                           </span>
                         </td>
-                        <td className="py-4 px-6">
-                          <div className="flex flex-wrap items-center justify-end gap-2">{acciones(u, false)}</div>
+                        <td className="py-4 px-6 text-right whitespace-nowrap">
+                          {acciones(u, false)}
                         </td>
                       </tr>
                     );
@@ -634,8 +927,19 @@ export default function AdminUsuariosPage() {
                         {isCliente ? 'CLIENTE' : 'ADMINISTRADOR'}
                       </span>
                       <span className="font-semibold text-gray-700 break-words">{obtenerNombreEmpresa(u.empresaId)}</span>
+                      <span
+                        className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          u.mfaHabilitado
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : u.mfaObligatorio
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-gray-100 text-gray-500'
+                        }`}
+                      >
+                        MFA: {u.mfaHabilitado ? 'Activo' : u.mfaObligatorio ? 'Pendiente QR' : 'No exigido'}
+                      </span>
                     </div>
-                    <div className="grid grid-cols-1 gap-2">{acciones(u, true)}</div>
+                    <div>{acciones(u, true)}</div>
                   </div>
                 );
               })}

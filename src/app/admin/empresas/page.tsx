@@ -1,8 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { empresaService, EmpresaDto } from '@/modules/empresas/services/empresaService';
 import { httpClient } from '@/shared/lib/httpClient';
+import { IconoAlerta, IconoCerrar, IconoEmpresas, IconoExito } from '@/shared/components/ui/Icons';
 
 export default function EmpresasAdminPage() {
   const [empresas, setEmpresas] = useState<EmpresaDto[]>([]);
@@ -31,14 +33,14 @@ export default function EmpresasAdminPage() {
     limpiarFormulario();
   };
 
-  const fetchEmpresas = async () => {
+  const fetchEmpresas = async (mostrarCarga = false) => {
+    if (mostrarCarga) setLoading(true);
     try {
-      setLoading(true);
       const data = await empresaService.listarEmpresas();
       // Ordenar de más reciente a más antiguo (DESC según ID)
       const empresasOrdenadas = (data || []).sort((a, b) => b.id - a.id);
       setEmpresas(empresasOrdenadas);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error('Error al cargar empresas:', err);
       setError('No se pudo cargar la lista de empresas desde el servidor.');
     } finally {
@@ -47,7 +49,25 @@ export default function EmpresasAdminPage() {
   };
 
   useEffect(() => {
-    fetchEmpresas();
+    let activo = true;
+    const cargarInicial = async () => {
+      try {
+        const data = await empresaService.listarEmpresas();
+        if (!activo) return;
+        const empresasOrdenadas = (data || []).sort((a, b) => b.id - a.id);
+        setEmpresas(empresasOrdenadas);
+      } catch (err: unknown) {
+        if (!activo) return;
+        console.error('Error al cargar empresas:', err);
+        setError('No se pudo cargar la lista de empresas desde el servidor.');
+      } finally {
+        if (activo) setLoading(false);
+      }
+    };
+    void cargarInicial();
+    return () => {
+      activo = false;
+    };
   }, []);
 
   // Crear Empresa
@@ -65,10 +85,13 @@ export default function EmpresasAdminPage() {
 
       setSuccessMsg('¡Empresa creada correctamente!');
       handleCerrarModal();
-      fetchEmpresas();
-    } catch (err: any) {
+      void fetchEmpresas(true);
+    } catch (err: unknown) {
       console.error('Error al crear empresa:', err);
-      setError(err.response?.data?.message || 'Error al registrar la empresa.');
+      const msg = axios.isAxiosError<{ message?: string | string[] }>(err)
+        ? err.response?.data?.message
+        : undefined;
+      setError(Array.isArray(msg) ? msg.join(', ') : msg || 'Error al registrar la empresa.');
     } finally {
       setSubmitting(false);
     }
@@ -85,11 +108,6 @@ export default function EmpresasAdminPage() {
   const totalPages = Math.ceil(empresasFiltradas.length / pageSize) || 1;
   const startIndex = (currentPage - 1) * pageSize;
   const empresasPaginadas = empresasFiltradas.slice(startIndex, startIndex + pageSize);
-
-  // Resetear a la página 1 si cambia el término de búsqueda
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm]);
 
   return (
     <div className="space-y-6">
@@ -110,7 +128,10 @@ export default function EmpresasAdminPage() {
             type="text"
             placeholder="Buscar por nombre o RUC..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setCurrentPage(1);
+            }}
             className="w-full md:w-64 px-4 py-2.5 sm:py-2 border border-gray-300 rounded-lg text-base sm:text-xs text-[#231F20] focus:ring-2 focus:ring-[#1B4589] focus:outline-none bg-gray-50/50"
           />
 
@@ -127,14 +148,14 @@ export default function EmpresasAdminPage() {
       </div>
 
       {error && (
-        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium">
-          ⚠️ {error}
+        <div className="p-4 bg-red-50 border border-red-200 rounded-xl text-[#ED1C24] text-xs font-medium flex items-center gap-2">
+          <IconoAlerta className="w-4 h-4 shrink-0" /> <span>{error}</span>
         </div>
       )}
 
       {successMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium">
-          ✅ {successMsg}
+        <div className="p-4 bg-green-50 border border-green-200 rounded-xl text-green-700 text-xs font-medium flex items-center gap-2">
+          <IconoExito className="w-4 h-4 shrink-0" /> <span>{successMsg}</span>
         </div>
       )}
 
@@ -146,9 +167,10 @@ export default function EmpresasAdminPage() {
               <h3 className="font-bold text-sm text-[#1B4589]">Registrar Nueva Empresa</h3>
               <button
                 onClick={handleCerrarModal}
-                className="text-gray-400 hover:text-gray-600 font-bold text-sm"
+                aria-label="Cerrar"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-600 hover:bg-gray-100 transition-colors"
               >
-                ✕
+                <IconoCerrar className="w-4 h-4" />
               </button>
             </div>
 
@@ -322,8 +344,8 @@ export default function EmpresasAdminPage() {
           </>
         ) : (
           <div className="flex flex-col items-center justify-center py-20 text-center">
-            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center text-2xl mb-2 text-[#1B4589]">
-              🏢
+            <div className="w-14 h-14 bg-[#E8ECF3] rounded-full flex items-center justify-center mb-2 text-[#1B4589]">
+              <IconoEmpresas className="w-7 h-7" />
             </div>
             <p className="text-xs font-semibold text-[#231F20]">No se encontraron empresas registradas.</p>
           </div>
